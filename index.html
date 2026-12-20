@@ -1,1 +1,703 @@
 
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>荒島求生｜分析智力挑戰</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: linear-gradient(150deg, #e1f3ee, #f9efd6);
+    color: #254a46;
+    font: 18px/1.8 system-ui, sans-serif;
+    min-height: 100vh;
+}
+
+main {
+    max-width: 950px;
+    margin: 32px auto;
+    padding: 24px;
+}
+
+article {
+    background: #fffdf6;
+    border-radius: 24px;
+    padding: clamp(20px, 5vw, 44px);
+    box-shadow: 0 12px 40px #234a4620;
+}
+
+h1, h2, h3 {
+    line-height: 1.4;
+}
+
+small {
+    color: #52746b;
+    font-weight: bold;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 22px;
+    background: #286b61;
+    color: white;
+    margin: 5px 0;
+}
+
+button:hover {
+    filter: brightness(0.95);
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+}
+
+.item {
+    background: #edf5ee;
+    color: #254a46;
+    border: 2px solid transparent;
+    border-radius: 16px;
+    padding: 20px 10px;
+    text-align: center;
+}
+
+.item[aria-pressed="true"] {
+    border-color: #b65b42;
+    background: #fbe6da;
+}
+
+.emoji {
+    display: block;
+    font-size: 48px;
+    margin-bottom: 8px;
+}
+
+textarea {
+    width: 100%;
+    font: inherit;
+    border: 1px solid #a6bcb3;
+    border-radius: 12px;
+    padding: 14px;
+    min-height: 100px;
+    background: white;
+    margin: 8px 0 16px;
+    resize: vertical;
+}
+
+progress {
+    width: 100%;
+    height: 14px;
+    accent-color: #286b61;
+}
+
+p {
+    white-space: pre-line;
+}
+
+.muted {
+    font-size: 14px;
+    color: #52746b;
+}
+
+.task {
+    background: #f1f5e8;
+    border-left: 5px solid #71936b;
+    padding: 16px;
+    border-radius: 8px;
+    margin: 24px 0;
+}
+
+.theory {
+    background: #f4edda;
+    padding: 24px;
+    border-radius: 16px;
+    margin: 24px 0;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 20px 0;
+}
+
+td, th {
+    padding: 12px;
+    border-bottom: 1px solid #d5e0d9;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+th {
+    background: #edf5ee;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #cbd9ce;
+    margin: 36px 0;
+}
+
+button:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #c58a40;
+}
+
+@media (max-width: 600px) {
+    main {
+        margin: 12px auto;
+        padding: 12px;
+    }
+
+    article {
+        padding: 20px;
+    }
+
+    body {
+        font-size: 16px;
+    }
+
+    .items {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    td, th {
+        padding: 8px;
+        font-size: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main>
+    <article id="app"></article>
+</main>
+
+<script>
+
+const items = [
+    ["🧥", "輕便雨衣"],
+    ["🧴", "空寶特瓶"],
+    ["📦", "一個紙盒"],
+    ["🧻", "衛生紙"],
+    ["🧺", "一條毛巾"],
+    ["🪨", "一顆紀念石頭"]
+];
+
+const stages = [
+    {
+        title: "困難一｜書包進水了！",
+        story: `你才剛開始朝無人島游去，突然發現書包的拉鍊沒有完全拉好，海水不斷灌進書包裡。
+
+原本輕巧的書包變得越來越沉重，你必須花費更多力氣才能繼續前進。如果不趕快減輕書包的負擔，接下來的路程將會更加困難。
+
+你決定打開書包，檢查裡面的六樣物品。`,
+        question: "你會捨棄哪一樣物品？你是根據什麼原因做出決定的？"
+    },
+    {
+        title: "困難二｜巨浪來襲！",
+        story: `你繼續朝無人島前進，突然，一陣巨浪迎面而來，把你推離了原本前進的方向。
+
+好不容易重新找到無人島的位置，你卻發現自己距離岸邊又更遠了。為了游完這段增加的距離，你需要節省體力，再次減輕書包的重量。
+
+但是，剩下的五樣物品都是你剛才認為值得保留的東西。你必須重新比較它們的用途，思考哪些物品可以被其他材料替代。`,
+        question: "這一次你會捨棄什麼？它和其他物品相比，有哪些優點或缺點？"
+    },
+    {
+        title: "困難三｜體力快要耗盡了！",
+        story: `經過一番努力，你終於看見無人島的沙灘，甚至已經能夠看清楚岸邊的樹木。
+
+然而，你的雙手開始痠痛，雙腳也漸漸使不上力。你已經游了很長一段距離，體力即將耗盡，沉重的書包讓最後這段路變得格外吃力。
+
+你知道抵達無人島後，還需要製作一艘船才能離開。因此，最後留下的物品必須經過仔細考量。`,
+        question: "哪三樣物品搭配使用，最有可能幫助你製作船隻？你為什麼這樣判斷？"
+    }
+];
+
+const reviewQuestions = [
+    ["分析", "你在選擇物品時，考慮了哪些條件？"],
+    ["比較", "最後留下的三樣物品和捨棄的物品相比，有哪些優勢？"],
+    ["推論", "留下的三樣物品在製作船隻時可能發揮什麼作用？"],
+    ["評估", "如果可以重新選擇，你會改變哪一次決定？為什麼？"]
+];
+
+const finalQuestions = [
+    ["檢驗與分析", "哪些物品實際發揮了你原先預期的功能？"],
+    ["比較與檢核", "哪些物品的實際用途和原先想像的不同？"],
+    ["評估與判斷", "小組購買的材料是否值得花費這些經費？為什麼？"],
+    ["因果分析", "如果船隻無法順利浮起，可能的原因是什麼？如果成功浮起，哪些設計可能有幫助？"],
+    ["決策修正", "如果重新進行一次活動，你會如何調整原本的選擇？"],
+    ["生活應用", "日常生活中，還有哪些情況可以運用這樣的思考方式？"]
+];
+
+let step = -1;
+let left = [0, 1, 2, 3, 4, 5];
+let selected = null;
+let records = [];
+
+const app = document.querySelector("#app");
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+}
+
+function itemCard(i) {
+    return `
+        <div class="item">
+            <span class="emoji">${items[i][0]}</span>
+            ${items[i][1]}
+        </div>
+    `;
+}
+
+function questionFields(questions, prefix) {
+    return questions.map((q, i) => `
+        <p>
+            <label for="${prefix}${i}">
+                <strong>${q[0]}：</strong>${q[1]}
+            </label>
+        </p>
+        <textarea
+            id="${prefix}${i}"
+            data-question="${escapeHTML(q[1])}"
+            placeholder="請寫下你的想法……"
+        ></textarea>
+    `).join("");
+}
+
+function render() {
+
+    window.scrollTo(0, 0);
+
+    if (step === -1) {
+
+        app.innerHTML = `
+            <small>第一關｜書包斷捨離</small>
+
+            <h1>🌊 沖繩之旅遇上船難</h1>
+
+            <p>今天是你期待已久的旅行日！你背著裝有六樣物品的書包，搭船前往日本沖繩。</p>
+
+            <p>原本晴朗的天空突然布滿烏雲，海上的風浪越來越大。沒想到，你搭乘的船隻遇上了颱風！巨浪不斷拍打船身，船隻開始劇烈搖晃，最後因為受到撞擊而嚴重受損，你也連同書包一起落入海中。</p>
+
+            <p>就在你慌張地尋找可以避難的地方時，突然發現不遠處有一座無人島。你決定朝無人島游去，等風雨過後，再想辦法利用手邊的物品製作一艘船，離開無人島。</p>
+
+            <p>然而，在前往無人島的途中，你將遇到三個不同的困難。每遇到一個困難，就必須捨棄書包裡的一樣物品。</p>
+
+            <h2>🎒 書包裡的六樣物品</h2>
+
+            <div class="items">
+                ${left.map(itemCard).join("")}
+            </div>
+
+            <button onclick="step = 0; render()">
+                開始挑戰 →
+            </button>
+
+            <p class="muted">
+                本活動為虛構故事及模型船課堂任務，並非實際逃生指引。重新整理網頁可能遺失學習紀錄。
+            </p>
+        `;
+
+        return;
+    }
+
+    if (step < 3) {
+
+        const s = stages[step];
+
+        app.innerHTML = `
+            <small>
+                第一關｜書包斷捨離　${step + 1} / 3
+            </small>
+
+            <progress max="3" value="${step + 1}"></progress>
+
+            <h2>${s.title}</h2>
+
+            <p>${s.story}</p>
+
+            <div class="task">
+                <strong>
+                    任務：從 ${left.length} 樣物品中捨棄一樣，保留 ${left.length - 1} 樣。
+                </strong>
+            </div>
+
+            <div class="items">
+                ${left.map(i => `
+                    <button
+                        class="item"
+                        aria-pressed="false"
+                        onclick="choose(${i}, this)"
+                    >
+                        <span class="emoji">${items[i][0]}</span>
+                        ${items[i][1]}
+                    </button>
+                `).join("")}
+            </div>
+
+            <label for="reason">
+                <strong>思考：</strong>${s.question}
+            </label>
+
+            <textarea
+                id="reason"
+                placeholder="請寫下你的判斷理由……"
+                oninput="check()"
+            ></textarea>
+
+            <button
+                id="next"
+                disabled
+                onclick="advance()"
+            >
+                確認捨棄，繼續前進 →
+            </button>
+        `;
+
+        return;
+    }
+
+    app.innerHTML = `
+        <small>第一關完成</small>
+
+        <h1>🏝️ 成功抵達無人島！</h1>
+
+        <p>終於，你成功抵達無人島！你躺在沙灘上休息，等待體力慢慢恢復。</p>
+
+        <p>風雨逐漸停止後，你打開書包，看著自己經過三次抉擇後留下的三樣物品。</p>
+
+        <p>正當你煩惱這些材料是否足夠製作一艘船時，樹林裡突然傳來一陣吵鬧聲。你走近一看，發現一群猴子正在整理從海上漂流而來的各種物品，似乎準備舉辦一場拍賣會！</p>
+
+        <p>看來，你還有機會取得其他製作船隻的材料……</p>
+
+        <h2>🎒 你最後保留的三樣物品</h2>
+
+        <div class="items">
+            ${left.map(itemCard).join("")}
+        </div>
+
+        <h2>我的三次決策紀錄</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>遇到的困難</th>
+                    <th>捨棄的物品</th>
+                    <th>判斷理由</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${records.map((r, i) => `
+                    <tr>
+                        <td>${stages[i].title}</td>
+                        <td>${items[r.id][1]}</td>
+                        <td>${escapeHTML(r.reason)}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+
+        <hr>
+
+        <h2>回顧我的三次抉擇</h2>
+
+        <p>在剛才的旅程中，你經歷了三個不同的困難，也做出了三次選擇。請回想自己當時的思考過程。</p>
+
+        ${questionFields(reviewQuestions, "review")}
+
+        <div class="theory">
+
+            <h2>💡 總結｜認識我的分析智力</h2>
+
+            <p>心理學家 Sternberg（史騰伯格）提出三元智力理論，將智力分為分析智力、創造智力及實用智力。</p>
+
+            <p>在剛才的活動中，你主要運用了分析智力。分析智力包含理解問題、比較不同選擇、評估資訊、推論可能結果，以及做出合理判斷的能力。</p>
+
+            <h3>第一次抉擇：分析</h3>
+
+            <p>當書包進水時，你需要分析不同物品的重量、材質及吸水特性，找出適合捨棄的物品。</p>
+
+            <h3>第二次抉擇：比較</h3>
+
+            <p>當巨浪讓你距離無人島更遠時，你需要比較剩餘物品的用途、優缺點，以及是否能夠被其他材料替代。</p>
+
+            <h3>第三次抉擇：評估與推論</h3>
+
+            <p>當體力即將耗盡時，你需要評估不同材料組合的可行性，並預測這些選擇對之後製作船隻可能造成的影響。</p>
+
+            <h3>回顧與修正</h3>
+
+            <p>每個人最後留下的物品可能不同。只要能根據情境提出合理的判斷依據，並在獲得新資訊後重新檢視自己的選擇，就是運用分析智力的表現。</p>
+
+            <p>分析智力也能幫助我們在日常生活中比較不同方案、找出問題的原因，並做出有依據的決定。</p>
+
+        </div>
+
+        <h2>🎉 恭喜完成第一關！</h2>
+
+        <p>接下來，試著運用剛才的分析方式，和組員共同討論需要哪些材料，以及如何分配有限的經費。</p>
+
+        <button onclick="downloadRecord()">
+            儲存第一關決策紀錄
+        </button>
+
+        <button onclick="showSection('task2')">
+            進入第二關 →
+        </button>
+
+        <section id="task2" hidden>
+
+            <hr>
+
+            <small>第二關｜物資取得</small>
+
+            <h1>🐒 猴子拍賣會</h1>
+
+            <p>島上的猴子蒐集了許多從海上漂流而來的物品，並準備舉辦一場拍賣會。</p>
+
+            <p>每組將獲得一筆有限的經費。你們必須共同討論，如何運用手上已有的物品及有限的經費，購買製作船隻所需要的材料。</p>
+
+            <h2>小組討論</h2>
+
+            ${questionFields([
+                ["分析現有資源", "你們目前已經擁有哪些材料？還缺少哪些材料？"],
+                ["比較材料", "哪些物品值得優先競標？為什麼？"],
+                ["評估替代方案", "如果競標價格超出預算，你們可以選擇哪些替代材料？"]
+            ], "auction")}
+
+            <p class="muted">
+                請依照教師公布的預算及拍賣規則，進行實體拍賣與模型船製作活動。
+            </p>
+
+            <button onclick="showSection('finalReview')">
+                完成拍賣與模型船製作，進入總結 →
+            </button>
+
+        </section>
+
+        <section id="finalReview" hidden>
+
+            <hr>
+
+            <small>全部任務完成</small>
+
+            <h1>⛵ 我的荒島求生反思</h1>
+
+            <p>經過物品取捨、物資拍賣及船隻製作，你已經完成了這次荒島求生挑戰。</p>
+
+            <p>請根據模型船製作及浮水測試的實際結果，重新檢視自己當初的判斷。</p>
+
+            ${questionFields(finalQuestions, "final")}
+
+            <div class="theory">
+
+                <h2>分析智力與生活</h2>
+
+                <p>Sternberg 的三元智力理論包含分析智力、創造智力及實用智力。本次活動主要觀察分析智力。</p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>活動歷程</th>
+                            <th>分析智力的運用</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>書包斷捨離</td>
+                            <td>分析物品特性、比較優缺點及評估取捨。</td>
+                        </tr>
+                        <tr>
+                            <td>物資拍賣會</td>
+                            <td>分析資源需求、比較材料及評估經費分配。</td>
+                        </tr>
+                        <tr>
+                            <td>模型船製作</td>
+                            <td>檢驗原先的判斷、分析材料組合及測試結果。</td>
+                        </tr>
+                        <tr>
+                            <td>活動反思</td>
+                            <td>找出問題原因，檢討並修正原本的決定。</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p>即使第一次的選擇不理想，只要能根據實際結果找出原因，並提出合理的修正方式，同樣是在運用分析智力。</p>
+
+                <p>下次在生活中遇到需要做選擇的情況時，也可以試著先分析問題、比較不同方案，再做出有理由的決定。</p>
+
+            </div>
+
+            <h2>🎉 恭喜完成荒島求生挑戰！</h2>
+
+            <button onclick="downloadRecord()">
+                下載完整學習紀錄
+            </button>
+
+        </section>
+
+        <hr>
+
+        <button onclick="restart()">
+            重新開始
+        </button>
+
+        <p class="muted">
+            本活動供課堂觀察與學習反思使用，不以物品選擇或模型船製作結果單獨判定學生的智力高低。
+        </p>
+    `;
+}
+
+function choose(i, button) {
+
+    selected = i;
+
+    document.querySelectorAll("button.item").forEach(b => {
+        b.setAttribute("aria-pressed", String(b === button));
+    });
+
+    check();
+}
+
+function check() {
+
+    const reason = document.querySelector("#reason").value.trim();
+
+    document.querySelector("#next").disabled =
+        selected === null || !reason;
+}
+
+function advance() {
+
+    if (selected === null) return;
+
+    const reason = document.querySelector("#reason").value.trim();
+
+    if (!reason) return;
+
+    records.push({
+        id: selected,
+        reason: reason
+    });
+
+    left = left.filter(i => i !== selected);
+
+    selected = null;
+    step++;
+
+    render();
+}
+
+function showSection(id) {
+
+    const section = document.getElementById(id);
+
+    section.hidden = false;
+
+    section.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+function downloadRecord() {
+
+    let text = "荒島求生｜分析智力學習紀錄\n\n";
+
+    records.forEach((r, i) => {
+
+        text += stages[i].title + "\n";
+
+        text += "捨棄物品：" +
+            items[r.id][1] + "\n";
+
+        text += "判斷理由：" +
+            r.reason + "\n\n";
+    });
+
+    text += "最後保留的三樣物品：\n";
+
+    text += left.map(i => items[i][1]).join("、");
+
+    text += "\n\n反思紀錄\n\n";
+
+    document.querySelectorAll("textarea[data-question]")
+        .forEach(element => {
+
+            if (element.closest("[hidden]")) return;
+
+            text += element.dataset.question + "\n";
+
+            text += element.value + "\n\n";
+        });
+
+    const blob = new Blob(
+        ["\uFEFF" + text],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download = "荒島求生分析智力學習紀錄.txt";
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function restart() {
+
+    if (confirm("確定要清除所有紀錄並重新開始嗎？")) {
+
+        step = -1;
+
+        left = [0, 1, 2, 3, 4, 5];
+
+        selected = null;
+
+        records = [];
+
+        render();
+    }
+}
+
+render();
+
+</script>
+
+</body>
+</html>
+
